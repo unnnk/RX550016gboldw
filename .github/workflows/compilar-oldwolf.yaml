@@ -1,0 +1,58 @@
+name: Old Wolf - compilar A e B no Windows
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - name: Checkout do codigo publico na revisao auditada
+        uses: actions/checkout@v4
+        with:
+          repository: bymsec/victory-rx580
+          ref: ca735197b065c42dd2e031da073fc02719e12c9e
+          persist-credentials: false
+      - name: Preparar patch (embutido, sem downloads externos de scripts)
+        shell: pwsh
+        run: |
+          $buf = [Convert]::FromBase64String('ZGlmZiAtLWdpdCBhL2NyYXRlcy92aWN0b3J5LWhsZS9zcmMvbW9kdWxlcy9kc3RvcmFnZS5ycyBiL2NyYXRlcy92aWN0b3J5LWhsZS9zcmMvbW9kdWxlcy9kc3RvcmFnZS5ycwotLS0gYS9jcmF0ZXMvdmljdG9yeS1obGUvc3JjL21vZHVsZXMvZHN0b3JhZ2UucnMKKysrIGIvY3JhdGVzL3ZpY3RvcnktaGxlL3NyYy9tb2R1bGVzL2RzdG9yYWdlLnJzCkBAIC0xNDg2LDYgKzE0ODYsOSBAQAogICAgIGxldCBzb3VyY2UgPSBpZiBiYyAhPSAwICYmIG9wdGlvbnMgJiBaTElCICE9IDAgewogICAgICAgICBsZXQgbXV0IHBhY2tlZCA9IHZlYyFbMDsgcmVxdWVzdC5pbnRlcm1lZGlhdGVfc2l6ZSBhcyB1c2l6ZV07CiAgICAgICAgIGxldCBuID0gaW5mbGF0ZSgmc291cmNlLCAmbXV0IHBhY2tlZCkubWFwX2Vycih8aHJ8IGZhaWwoaHIsICJ6bGliIikpPzsKKyAgICAgICAgLy8gVGhlIGludGVybWVkaWF0ZSBvd25zIGl0cyBieXRlcy4gUmVsZWFzZSB0aGUgY29tcHJlc3NlZCBmaWxlIGJ1ZmZlcgorICAgICAgICAvLyBiZWZvcmUgZGVjb2Rpbmcgb3Igd2FpdGluZyBmb3IgZGVzdGluYXRpb24gcGFnZXMgKGEgYm9ycm93ZWQgQ293IGlzIGEgbm8tb3ApLgorICAgICAgICBkcm9wKHNvdXJjZSk7CiAgICAgICAgIHBhY2tlZC50cnVuY2F0ZShuKTsKICAgICAgICAgQ293OjpPd25lZChwYWNrZWQpCiAgICAgfSBlbHNlIHsKQEAgLTE2MDAsOCArMTYwMywxMSBAQAogICAgICAgICBsZXQgYnl0ZXMgPSB1bnNhZmUgeyBzdGQ6OnNsaWNlOjpmcm9tX3Jhd19wYXJ0cyhyZXF1ZXN0LnNvdXJjZS5jYXN0KCksIHNpemUpIH07CiAgICAgICAgIHJldHVybiBPayhDb3c6OkJvcnJvd2VkKGJ5dGVzKSk7CiAgICAgfQorICAgIC8vIERvIG5vdCByZXNlcnZlIGFuIGlucHV0IGJ1ZmZlciBmb3IgZXZlcnkgZGVjb2RlciB3YWl0aW5nIGZvciB0aGUgSERELgorICAgIC8vIEtlZXAgdGhlIHNhbWUgcGVybWl0IHVudGlsIHRoZSBmaW5hbCByZWFkL3JldHJ5LCBidXQgbm90IGR1cmluZyBkZWNvZGluZy4KKyAgICBsZXQgcGVybWl0ID0gZmlsZV9yZWFkX2xpbWl0KCkubWFwKEZpbGVSZWFkTGltaXQ6OmFjcXVpcmUpOwogICAgIGxldCBtdXQgYnl0ZXMgPSB2ZWMhWzA7IHNpemVdOwotICAgIHJlYWRfaW50byhyZXF1ZXN0LCAmbXV0IGJ5dGVzKT87CisgICAgcmVhZF9maWxlX3Blcm1pdHRlZChyZXF1ZXN0LCAmbXV0IGJ5dGVzLCBwZXJtaXQpPzsKICAgICBPayhDb3c6Ok93bmVkKGJ5dGVzKSkKIH0KIApAQCAtMTY3OSw3ICsxNjg1LDE3IEBACiAgICAgICAgIG91dC5jb3B5X2Zyb21fc2xpY2UodW5zYWZlIHsgc3RkOjpzbGljZTo6ZnJvbV9yYXdfcGFydHMocmVxdWVzdC5zb3VyY2UuY2FzdCgpLCBvdXQubGVuKCkpIH0pOwogICAgICAgICByZXR1cm4gT2soKCkpOwogICAgIH0KLSAgICBsZXQgX3Blcm1pdCA9IGZpbGVfcmVhZF9saW1pdCgpLm1hcChGaWxlUmVhZExpbWl0OjphY3F1aXJlKTsKKyAgICBsZXQgcGVybWl0ID0gZmlsZV9yZWFkX2xpbWl0KCkubWFwKEZpbGVSZWFkTGltaXQ6OmFjcXVpcmUpOworICAgIHJlYWRfZmlsZV9wZXJtaXR0ZWQocmVxdWVzdCwgb3V0LCBwZXJtaXQpCit9CisKKy8vLyBPbmx5IGNhbGxlZCBmb3IgYSBmaWxlIHNvdXJjZS4gSG9sZGluZyB0aGUgcGVybWl0IGhlcmUgKG5vdCByZWFjcXVpcmluZyBpdCkKKy8vLyBhbHNvIHByb3RlY3RzIGRpcmVjdCByZWFkcyBpbnRvIHRoZSB0aXRsZSdzIGRlc3RpbmF0aW9uIGFzIGJlZm9yZS4KK2ZuIHJlYWRfZmlsZV9wZXJtaXR0ZWQoCisgICAgcmVxdWVzdDogJlJlcXVlc3QsCisgICAgb3V0OiAmbXV0IFt1OF0sCisgICAgX3Blcm1pdDogT3B0aW9uPEZpbGVSZWFkUGVybWl0PCdfPj4sCispIC0+IFJlc3VsdDwoKSwgSFJFU1VMVD4gewogICAgIC8vIFNBRkVUWTogYSBmaWxlIG9iamVjdCB3ZSBjcmVhdGVkOyB0aGUgdGl0bGUga2VlcHMgaXQgb3Blbi4KICAgICBsZXQgZmlsZXMgPSAmdW5zYWZlIHsgJipyZXF1ZXN0LnNvdXJjZS5jYXN0Ojo8SW5zdGFuY2U8RmlsZT4+KCkgfQogICAgICAgICAuc3RhdGUKQEAgLTE4MzQsMTIgKzE4NTAsMTggQEAKIAogLy8vIFRoZSBwYWdlIG51bWJlcnMgYGxpc3RgIGhvbGRzIG5vdywgb25lIHBlciA2NCBLaUIgb2YgZGVzdGluYXRpb24uCiBmbiByZWFkX2xpc3QobGlzdDogKmNvbnN0IHVzaXplLCBvZmZzZXQ6IHVzaXplLCBsZW46IHVzaXplKSAtPiBWZWM8dXNpemU+IHsKLSAgICAoMC4uKG9mZnNldCArIGxlbikuZGl2X2NlaWwoUEFHRSkpCi0gICAgICAgIC8vIFNBRkVUWTogdGhlIHRpdGxlIHBhc3NlcyBhIHBhZ2UgbnVtYmVyIHBlciA2NCBLaUIgb2YKLSAgICAgICAgLy8gZGVzdGluYXRpb24sIHdoaWNoIGhvbGRzIGF0IGxlYXN0IGBsZW5gIGJ5dGVzIGZyb20gYG9mZnNldGA7Ci0gICAgICAgIC8vIGl0IG1heSBiZSB3cml0aW5nIHRoZW0uCi0gICAgICAgIC5tYXAofGl8IHVuc2FmZSB7IGxpc3QuYWRkKGkpLnJlYWRfdm9sYXRpbGUoKSB9KQotICAgICAgICAuY29sbGVjdCgpCisgICAgbGV0IG11dCBwYWdlcyA9IFZlYzo6bmV3KCk7CisgICAgcmVsb2FkX2xpc3QoJm11dCBwYWdlcywgbGlzdCwgb2Zmc2V0LCBsZW4pOworICAgIHBhZ2VzCit9CisKK2ZuIHJlbG9hZF9saXN0KHBhZ2VzOiAmbXV0IFZlYzx1c2l6ZT4sIGxpc3Q6ICpjb25zdCB1c2l6ZSwgb2Zmc2V0OiB1c2l6ZSwgbGVuOiB1c2l6ZSkgeworICAgIC8vIEtlZXAgdGhlIGFsbG9jYXRpb24gYWNyb3NzIHJldHJpZXMsIGJ1dCByZS1yZWFkICpldmVyeSogcGFnZSBudW1iZXIuCisgICAgcGFnZXMuY2xlYXIoKTsKKyAgICBwYWdlcy5leHRlbmQoKDAuLihvZmZzZXQgKyBsZW4pLmRpdl9jZWlsKFBBR0UpKS5tYXAofGl8IHsKKyAgICAgICAgLy8gU0FGRVRZOiB0aGUgdGl0bGUgcHJvdmlkZXMgdGhpcyBtYW55IGVudHJpZXMgYW5kIG1heSB1cGRhdGUgdGhlbS4KKyAgICAgICAgdW5zYWZlIHsgbGlzdC5hZGQoaSkucmVhZF92b2xhdGlsZSgpIH0KKyAgICB9KSk7CiB9CiAKIC8vLyBUaGUgcmVxdWVzdCdzIHBhZ2UgbnVtYmVycy4gQSBsaXN0IGlzIHRoZSBwYXJ0IG9mIHRoZSB0aXRsZSdzIG93biBwYWdlCkBAIC0xODU4LDcgKzE4ODAsNyBAQAogICAgIGxldCBtdXQga25vd24gPSBmYWxzZTsKICAgICB3aGlsZSAha25vd24gJiYgc3RhcnRlZC5lbGFwc2VkKCkuYXNfbWlsbGlzKCkgPCAxNTAwIHsKICAgICAgICAgc3RkOjp0aHJlYWQ6OnNsZWVwKHN0ZDo6dGltZTo6RHVyYXRpb246OmZyb21fbWlsbGlzKDEpKTsKLSAgICAgICAgcGFnZXMgPSByZWFkX2xpc3QobGlzdCwgb2Zmc2V0LCBsZW4pOworICAgICAgICByZWxvYWRfbGlzdCgmbXV0IHBhZ2VzLCBsaXN0LCBvZmZzZXQsIGxlbik7CiAgICAgICAgIGtub3duID0gc3VwZXI6OnhtZW06OnBhZ2VzX2tub3duKCZwYWdlcywgb2Zmc2V0LCBsZW4pOwogICAgIH0KICAgICB0cmFjaW5nOjp3YXJuISgKQEAgLTIwMTgsNiArMjA0MCwyMCBAQAogICAgIH0KIAogICAgICNbdGVzdF0KKyAgICBmbiByZXRyeV9yZWZyZXNoZXNfcGFnZV9udW1iZXJzX3dpdGhvdXRfcmVhbGxvY2F0aW5nKCkgeworICAgICAgICBsZXQgbXV0IHNvdXJjZSA9IFsxMXVzaXplLCAxMl07CisgICAgICAgIGxldCBtdXQgcGFnZXMgPSByZWFkX2xpc3Qoc291cmNlLmFzX3B0cigpLCBQQUdFIC0gMSwgMik7CisgICAgICAgIGFzc2VydF9lcSEocGFnZXMuYXNfc2xpY2UoKSwgJlsxMSwgMTJdKTsKKyAgICAgICAgbGV0IHB0ciA9IHBhZ2VzLmFzX3B0cigpOworICAgICAgICBzb3VyY2VbMV0gPSA5MzsKKyAgICAgICAgcmVsb2FkX2xpc3QoJm11dCBwYWdlcywgc291cmNlLmFzX3B0cigpLCBQQUdFIC0gMSwgMik7CisgICAgICAgIGFzc2VydF9lcSEocGFnZXMuYXNfc2xpY2UoKSwgJlsxMSwgOTNdKTsKKyAgICAgICAgYXNzZXJ0X2VxIShwYWdlcy5hc19wdHIoKSwgcHRyKTsKKyAgICAgICAgcmVsb2FkX2xpc3QoJm11dCBwYWdlcywgc291cmNlLmFzX3B0cigpLCAwLCAwKTsKKyAgICAgICAgYXNzZXJ0IShwYWdlcy5pc19lbXB0eSgpKTsKKyAgICB9CisKKyAgICAjW3Rlc3RdCiAgICAgZm4gcmVxdWVzdF9sYXlvdXRfaXNfdGhlX3RpdGxlcygpIHsKICAgICAgICAgYXNzZXJ0X2VxIShzaXplX29mOjo8UmVxdWVzdD4oKSwgMHg0OCk7CiAgICAgICAgIGFzc2VydF9lcSEoc3RkOjptZW06Om9mZnNldF9vZiEoUmVxdWVzdCwgZGVzdGluYXRpb25fc2l6ZSksIDB4MTgpOwo=')
+          [IO.File]::WriteAllBytes((Join-Path $PWD 'oldwolf-lowram.patch'), $buf)
+          if ((Get-FileHash oldwolf-lowram.patch).Hash -ne '8D540E1DC7523C5BF68B14E68461038FE338FB3F756F927655890A7966B196B3') { throw 'Hash do patch inesperado.' }
+          git apply --check oldwolf-lowram.patch
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+      - name: Compilar controle A com o mesmo toolchain
+        shell: pwsh
+        run: |
+          cargo build --locked --release -p victory
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          New-Item -ItemType Directory -Path resultado/A-original,resultado/B-patch | Out-Null
+          Copy-Item target/release/victory.exe resultado/A-original/
+      - name: Aplicar mudanca e rodar os testes com limitador ligado e desligado
+        shell: pwsh
+        run: |
+          git apply oldwolf-lowram.patch
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          $env:VICTORY_DSTORAGE_FILE_READS='1'
+          cargo test --locked --release -p victory-hle --lib modules::dstorage::tests -- --test-threads=1
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          Remove-Item Env:VICTORY_DSTORAGE_FILE_READS
+          cargo test --locked --release -p victory-hle --lib modules::dstorage::tests -- --test-threads=1
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+      - name: Compilar B e guardar patch e identificadores
+        shell: pwsh
+        run: |
+          cargo build --locked --release -p victory
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          Copy-Item target/release/victory.exe resultado/B-patch/
+          Copy-Item oldwolf-lowram.patch,LICENSE resultado/
+          git rev-parse HEAD | Out-File resultado/commit.txt
+          Get-FileHash resultado/*/victory.exe | Format-List | Out-File resultado/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OldWolf-0.3.4-A-B
+          path: resultado/
+          if-no-files-found: error
