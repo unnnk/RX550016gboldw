@@ -1,0 +1,164 @@
+name: Old Wolf - HD e RX 5500 - revisao 2
+on:
+  workflow_dispatch:
+    inputs:
+      perfil:
+        description: "E: combinado; P: CPU e limites; D: RAM/VRAM anteriores; A: recompilacao sem patches"
+        type: choice
+        options: [E, P, D, A, B, C]
+        default: E
+        required: true
+permissions:
+  contents: read
+jobs:
+  planejar:
+    runs-on: ubuntu-latest
+    outputs:
+      perfis: ${{ steps.m.outputs.perfis }}
+    steps:
+      - id: m
+        shell: bash
+        env:
+          PERFIL: ${{ inputs.perfil }}
+        run: |
+          case "$PERFIL" in
+            A|B|C|D|E|P) printf 'perfis=["%s"]\n' "$PERFIL" >> "$GITHUB_OUTPUT" ;;
+            *) exit 2 ;;
+          esac
+  compilar:
+    needs: planejar
+    runs-on: windows-2022
+    timeout-minutes: 160
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        perfil: ${{ fromJSON(needs.planejar.outputs.perfis) }}
+    env:
+      PERFIL: ${{ matrix.perfil }}
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: bymsec/victory-rx580
+          ref: ca735197b065c42dd2e031da073fc02719e12c9e
+          persist-credentials: false
+      - name: Conferir revisao e aplicar somente os patches selecionados
+        shell: python
+        run: |
+          import os, subprocess, pathlib, gzip, hashlib, base64
+          p=pathlib.Path
+          def run(*args): return subprocess.check_output(args,text=True).strip()
+          if run('git','rev-parse','HEAD') != 'ca735197b065c42dd2e031da073fc02719e12c9e': raise SystemExit('Revisao incorreta')
+          perfil=os.environ['PERFIL']
+          patches=[
+              ('oldwolf-lowram.patch', '8d540e1dc7523c5bf68b14e68461038fe338fb3f756f927655890a7966b196b3', 'BDE', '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'),
+              ('oldwolf-vram.patch', '5f73f77439246fd355ff1ef5bccb73f35ea9897d592715175b1f5a032e2877bd', 'CDE', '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'),
+              ('ow-cpu.patch', '21b17f4416a3588738b9f87155881850cc2d16c80aec92d3155972b389e2f115', 'PE', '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'),
+              ('ow-draw.patch', 'f2175fd40181187a7390f3559adf7d4176ed44e5fa2d2201f4d76c5167866b86', 'PE', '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'),
+          ]
+          for name,expected,profiles,payload in patches:
+              if perfil not in profiles: continue
+              data=gzip.decompress(base64.b64decode(payload,validate=True))
+              if hashlib.sha256(data).hexdigest()!=expected: raise SystemExit('SHA do patch incorreto')
+              p(name).write_bytes(data)
+              run('git','apply','--check',name); run('git','apply',name)
+          print('Perfil:',perfil); print(run('git','status','--short'))
+      - name: Identificar recursos CLI da distribuicao oficial em pasta isolada
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $zip=Join-Path $env:RUNNER_TEMP 'official.zip'
+          Invoke-WebRequest 'https://github.com/bymsec/victory-rx580/releases/download/v0.3.4/OldWolf-rx580-simo.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ine '995639a3fdf6d0032ff54301875f738b626e56ed5456b6a0ac7e6a66321561ca'){throw 'SHA do ZIP divergente'}
+          $dest=Join-Path $env:RUNNER_TEMP 'ow-reference'; Expand-Archive -LiteralPath $zip -DestinationPath $dest
+          $rt=@(Get-ChildItem -LiteralPath $dest -Recurse -File -Filter victory.exe)
+          $la=@(Get-ChildItem -LiteralPath $dest -Recurse -File -Filter OldWolf.exe)
+          if ($rt.Count -ne 1 -or $la.Count -ne 1){throw 'Layout inesperado do pacote original; verificar antes de substituir'}
+          $runtime=$rt[0]; if (!(Test-Path (Join-Path $runtime.DirectoryName 'D3D12/D3D12Core.dll'))){throw 'Distribuicao sem D3D12Core no local esperado'}
+          Push-Location -LiteralPath $runtime.DirectoryName
+          try { $help=(& $runtime.FullName --help | Out-String); if ($LASTEXITCODE -ne 0 -or $help -notmatch '(?m)^\s+run\s'){throw 'CLI oficial nao iniciou no runner'} } finally {Pop-Location}
+          $diag=if ($help -match '(?m)^\s+replay\s'){'1'} else {'0'}
+          "OW_DIAG_FEATURE=$diag" >> $env:GITHUB_ENV
+          "OW_REFERENCE_EXE=$($runtime.FullName)" >> $env:GITHUB_ENV
+      - name: Conferir compiladores do projeto
+        shell: pwsh
+        run: |
+          $toolchain = (Select-String -LiteralPath rust-toolchain.toml -Pattern 'channel\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          if (!$toolchain) { throw 'Toolchain do projeto nao encontrado.' }
+          rustup toolchain install $toolchain --profile minimal --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $dxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$dxc) {throw 'Windows SDK com dxc.exe necessario.'}
+          "DXC=$($dxc.FullName)" >> $env:GITHUB_ENV
+          cargo -V; if ($LASTEXITCODE) {exit $LASTEXITCODE}; rustc -V; if ($LASTEXITCODE) {exit $LASTEXITCODE}
+      - name: Testar RAM com limitador ligado e desligado
+        if: matrix.perfil == 'B' || matrix.perfil == 'D' || matrix.perfil == 'E'
+        shell: pwsh
+        run: |
+          foreach ($mode in @('1','0')) {
+            $env:VICTORY_DSTORAGE_FILE_READS=$mode
+            cargo test --locked --release -p victory-hle --lib modules::dstorage::tests -- --test-threads=1
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Testar encaixe, limites e D3D12 WARP (sem GPU fisica)
+        if: matrix.perfil == 'C' || matrix.perfil == 'D' || matrix.perfil == 'E'
+        shell: pwsh
+        run: |
+          cargo test --locked --release -p victory-gpu --lib host::small_vram:: -- --list > ow-tests.txt
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          foreach ($n in 'four_slots_then_full','bounds_alignment_and_overflow_do_not_mutate_cursor','placing_four_plus_one_on_warp') {
+            if (!(Select-String -LiteralPath ow-tests.txt -SimpleMatch $n)) {throw "Teste ausente: $n"}
+          }
+          cargo test --locked --release -p victory-gpu --lib host::small_vram:: -- --test-threads=1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Testar indice de limpeza e verificacoes geometricas
+        if: matrix.perfil == 'E' || matrix.perfil == 'P'
+        shell: pwsh
+        run: |
+          cargo test --locked --release -p victory-gpu --lib ow_ -- --list > testes-ow.txt
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          foreach ($n in 'preserves_order_and_counts_aliases','no_heap_vector_for_distinct_keys','range_checks_do_not_wrap','sparse_slots_keep_order_no_duplicates') {
+            if (!(Select-String -LiteralPath testes-ow.txt -SimpleMatch $n)) {throw "Teste ausente: $n"}
+          }
+          foreach ($part in 'ow_index_tests::','ow_rect_tests::') {
+            cargo test --locked --release -p victory-gpu --lib $part -- --test-threads=1
+            if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          }
+      - name: Compilar e testar arranque na estrutura oficial (sem jogo)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $extra=@(); if($env:OW_DIAG_FEATURE -eq '1'){$extra=@('--features','diagnostics')}
+          cargo build --locked --release -p victory @extra
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path resultado | Out-Null
+          Copy-Item target/release/victory.exe,LICENSE resultado/
+          Get-ChildItem -File *.patch | Where-Object { $_.Name -in 'oldwolf-lowram.patch','oldwolf-vram.patch','ow-cpu.patch','ow-draw.patch' } | Copy-Item -Destination resultado/
+          $id=(git rev-parse HEAD); $sum=(Get-FileHash resultado/victory.exe -Algorithm SHA256).Hash
+          $sum | Set-Content -Encoding ascii resultado/victory.sha256
+          $target=$env:OW_REFERENCE_EXE; Copy-Item -LiteralPath 'resultado/victory.exe' -Destination $target -Force
+          Push-Location -LiteralPath (Split-Path -Parent $target)
+          try {
+            $help=(& $target --help | Out-String)
+            if($LASTEXITCODE -ne 0 -or $help -notmatch '(?m)^\s+run\s'){throw 'Falhou o arranque da CLI alterada'}
+            $hasReplay=$help -match '(?m)^\s+replay\s'; if ($hasReplay -ne ($env:OW_DIAG_FEATURE -eq '1')){throw 'CLI difere da distribuicao oficial'}
+            foreach ($cmd in 'run','shaders','warm') {
+              $h=(& $target $cmd --help | Out-String); if($LASTEXITCODE -ne 0 -or $h -notmatch 'Usage:'){throw "CLI $cmd falhou"}
+              if ($cmd -eq 'run' -and ($h -notmatch '--execute' -or $h -notmatch '--console')) {throw 'Argumentos de inicializacao ausentes'}
+            }
+          } finally {Pop-Location}
+          @("Old Wolf 0.3.4 | perfil $env:PERFIL", "Fonte: https://github.com/bymsec/victory-rx580/tree/$id", "Diagnostics acompanha CLI oficial: $env:OW_DIAG_FEATURE", "SHA-256: $sum", 'CLI testada sem arquivos do jogo no runner; teste local da Radeon pendente.') | Set-Content resultado/BUILD.txt
+      - name: Incluir montagem reversivel e diagnostico local
+        shell: python
+        run: |
+          import pathlib,base64,gzip
+          pathlib.Path('resultado/Montar.cmd').write_bytes(gzip.decompress(base64.b64decode('H4sIAAAAAAAC/3NITc7IV8hPS+PlKsgvTy0qzkjNydFLrUhV0PXLDyjKT8vMATLdQKSSal1KgYFvfl5JYpFeQbGhElBLYmlxKi8XADOf1SZFAAAA')))
+          pathlib.Path('resultado/Montar.ps1').write_bytes(gzip.decompress(base64.b64decode('H4sIAAAAAAAC/51VbW/iRhD+jpT/MHeHaqxmLROCk1BFKgLyckIJCpFyappKiz2Ot1rv+tZrEhrlv3dsA4EmXKt+scC7s/u8zfgLTCfDb2wsQlQ5sssIlRWxQNOD88mYdTyfacMkt2j2Gl/gplCglVyAwmcLVoNNEK5GdxDqNBMSI+CG6nlogSv6A0WOhuVFlklBizqORSi4hN8uJ95eozkyRpt+aIVWE4MxGlQhnjpTqzOHlv8S2elXLRSbcJtAczKdhkZk9kZrC861jO60jJl57h77LBep9mh/WRYWudXp7sq5CK02Cw+fsdyeciVizO2/F+QJP+gGVCNiaH1q3VJRvZ/0I4G4rIsJhuvCi02MfgJnoKX+XiDokjQpUAvwMXqY+17HOyR1c8sh4/TchxxTILUNF4YWUiCRdIrceM5rjaR1jpadkfoXPP8Ii1e/FwrBOTnpBp0T3omjOIh8v3MQx93Djt8+PurGR53jWXAQYDfAqHvYDWYB93l4hAEPgs5Buxu0Q+64K17Tiz6JAdE2r0jM0TxSiNCDKx5xiLUAoYiI5JFeQ94tXm2eCxQ72L1r5Zm7hjOqFCLRjEhRGE16UxQx5hRSghRhibSOWu7BSCJFllCmsJEGQNi2usLbxOcMQ4vRaSX0oCxTdgcgYDf8yfVuCUXL/QVKrut6YErblNswAeePe5+dcBY/vASHr02novsjH5eybFi5PvYtam+WEJmwsHyOEhTXJdWyuWo60Q+i3lq3lSUyyJyf7x8LET30elf4dE6/WsRNT60R6rHlXDmuNy1mef3X3z923dreXbbR1WvDJmW6ofSFNgul4U9OsAXdWsEcPWc0QVjfhAlF6n2qgQ2rOl4Nj9XpRG9++mvtUyJkdFk6/A4DmUTymJyOLeWunrRjMwrkXVP+/5OWKlYn1ZI0595AF2VuyLt25XdTbr56s3HMF7qw1DWYZ3Qb2Rkth8Gqzai3UCVFuulz2Wh5aYaw5NN/aLXWRgjm9/6DNxQGKwGueEqjYtgZtg9+r54DTeGJpHTct4bbWgBOg576AihsskKswRA16sXlHPgntIHOFuwDUeugb7m7hHdWSFkhY2fahLjXmBR5wsY6rDdtH/Oe0F7DmgW8/PTuNJagzJatOu5Pb0ffLm8H18NRZYu/4vv5GmaExwhddZRQZIQuerBV4kGfiPLVwAtpozbikeokVCNdKEvfRu59fn2FuHxNn9KXic7WNEiZO0NE2IWmdDn9meFlJZKqhQoTNPvV9RtJ7TkUpE1Ge42/Aa3uABTVBwAA')))
+          pathlib.Path('resultado/Diagnosticar.cmd').write_bytes(gzip.decompress(base64.b64decode('H4sIAAAAAAAC/4VUbW/aSBD+jsR/GCHatZXaJ6juPoBcFQFNOCWADu5SKa3Qxh7D9tY77npJiHLpb79ZQ3IJp7ZfsPHMPPPMMy/vMd0QUJ43GxU6TanUMFKVvNY4Qi3vMBvvSmkqRabZUDm0Xn3rtJKk1YI1OYJtJddYGww5wJ2q3N7lhZmRoTW7XI0mg9Pk1be802o2SrpFW21Q6xh3CNGU5pZypfl1SEUhTQat9thasoPUcfa5xRwtmhQTsXBUij60y+QUXTRxWEB0rhxaqefSbaCN5qZ3yNcHlQftMp7KgqGVQRA3KnVk73xeEd67jaVbEANrZeUQnhnfgJEEM51dks5rloYzSSjZUcbigRlQ8jspE9VZg6vJLPZvn3s95rXEovT/gjCEQBxQmIBKFUXi5Gq9VRl7TvH2lN+CMF7Swlll1oGYivBExG7nRNiH+bbaROfcGK/CUZ1lPFIWa8K+vj44ewf3bfo7WWLl9rReRAT/0T0OBjF6O+p0P9W/Q7IYZ1p7Au0Nyix5HwiPiTA8n+yFqUuRQPCF1hSLN4F4CoXSYoXGYQ/ECdMJ2bg4G3R//c1/CHzXPnCrz2S1+V9FH7Zaez5h7M0+8lKZjG4rH3o1NjfKkikYnMWbLf7iIWJd4sNzr6APGs7/fMo1VMXEcM94eIDB3nZXPGspVhVZ+AcWqFmFaHb9hR/AxCwPcQeievAz9izRujuoOYWPetRxjExcpHFHRdBjI84Hi+X442Q5nI3GSdtwZRxuk+D180IhingNSui+e91h2NnWRYcy2DmlDJMXOB6B3QZZ9v3sXD5lak21/B4i/HHEA/B4pRu4D4RfOXjqrq0RVvF4l2LpBzC+YNl4qX8G2IfTH8lzaflDdEastPiD7wwPoSKoz09P1IRyZaTWLOKcyqfxf/CHQ24rvil8axz8ct1s9A5Hpj5kj1tcSishVYWEbD+0FyMe1Ge7DVm92eCXEr5uee95ICClolSatvEBbspCyAPk8R1Yc+tWVSqtRudWhfex3hgfU4Rus/EvNhQr62cFAAA=')))
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OldWolf-R2-${{ matrix.perfil }}
+          path: resultado/
+          if-no-files-found: error
+          retention-days: 7
